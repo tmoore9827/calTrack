@@ -13,6 +13,9 @@ const config: CapacitorConfig = {
       // Permissions requested on first launch
       readTypes: ["HKWorkoutTypeIdentifier", "HKQuantityTypeIdentifierDistanceWalkingRunning"],
     },
+    CapacitorSQLite: {
+      iosDatabaseLocation: "Library/CapacitorDatabase",
+    },
   },
 };
 
