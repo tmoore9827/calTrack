@@ -5,7 +5,8 @@ import { getFoodEntries, saveFoodEntries, getGoals, saveGoals, getCustomFoods, s
 import { FoodEntry, MacroGoals, MEAL_LABELS, FoodDatabaseItem } from "@/lib/types";
 import { generateId, todayString } from "@/lib/utils";
 import { FOOD_DATABASE } from "@/lib/foodDatabase";
-import { searchUsdaLocal, getUsdaMeta, UsdaStoredFood, SYNC_VERSION } from "@/lib/usdaDb";
+import { UsdaStoredFood } from "@/lib/usdaDb";
+import { searchUsda, isUsdaReady } from "@/lib/usdaSearch";
 import { Plus, Trash2, Pencil, Check, X, Star, Layers, Loader2 } from "lucide-react";
 
 type InputMode = "serving" | "grams" | "calories";
@@ -89,11 +90,11 @@ export default function FoodPage() {
     setEntries(getFoodEntries());
     setGoals(getGoals());
     setCustomFoods(getCustomFoods());
-    // Check USDA sync status (auto-sync handled by UsdaAutoSync in layout)
-    getUsdaMeta().then((meta) => setUsdaSynced(meta.synced && meta.syncVersion >= SYNC_VERSION));
+    // Check USDA readiness (works for both iOS SQLite and web IndexedDB)
+    isUsdaReady().then(setUsdaSynced);
     // Re-check periodically in case background sync finishes while on this page
     const interval = setInterval(() => {
-      getUsdaMeta().then((meta) => setUsdaSynced(meta.synced && meta.syncVersion >= SYNC_VERSION));
+      isUsdaReady().then(setUsdaSynced);
     }, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -198,7 +199,7 @@ export default function FoodPage() {
     setUsdaSearching(true);
     usdaTimerRef.current = setTimeout(async () => {
       try {
-        const results = await searchUsdaLocal(query, 10);
+        const results = await searchUsda(query, 10);
         setUsdaResults(results);
       } catch {
         setUsdaResults([]);
@@ -291,7 +292,7 @@ export default function FoodPage() {
     if (usdaSynced) {
       mealUsdaTimerRef.current = setTimeout(async () => {
         try {
-          const uResults = await searchUsdaLocal(query, 6);
+          const uResults = await searchUsda(query, 6);
           setMealUsdaResults(uResults);
         } catch {
           setMealUsdaResults([]);

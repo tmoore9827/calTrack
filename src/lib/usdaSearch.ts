@@ -9,7 +9,7 @@
  *   const results = await searchUsda("chicken breast", 20);
  */
 
-import { searchUsdaLocal, getUsdaFoodCount } from "./usdaDb";
+import { searchUsdaLocal, getUsdaFoodCount, getUsdaMeta, SYNC_VERSION } from "./usdaDb";
 import type { UsdaStoredFood } from "./usdaDb";
 
 let useSqlite: boolean | null = null;
@@ -43,4 +43,15 @@ export async function getUsdaCount(): Promise<number> {
     return sqliteModule!.getSqliteFoodCount();
   }
   return getUsdaFoodCount();
+}
+
+/** Check if USDA data is available for searching (works for both iOS SQLite and web IndexedDB) */
+export async function isUsdaReady(): Promise<boolean> {
+  if (await shouldUseSqlite()) {
+    // On iOS, the SQLite DB is bundled — always ready
+    return true;
+  }
+  // On web, check IndexedDB sync status
+  const meta = await getUsdaMeta();
+  return meta.synced && meta.syncVersion >= SYNC_VERSION;
 }
