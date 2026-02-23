@@ -4,3 +4,9 @@ out
 /ios
 *.tsbuildinfo
 next-env.d.ts
+
+# Generated SQLite database (too large for git, build locally with: npm run build-usda-sqlite)
+public/assets/databases/
+
+# USDA temp build directory
+.usda-temp
