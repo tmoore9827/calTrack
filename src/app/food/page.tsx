@@ -79,10 +79,33 @@ export default function FoodPage() {
   const [mealName, setMealName] = useState("");
   const [mealSearch, setMealSearch] = useState("");
   const [mealSearchResults, setMealSearchResults] = useState<FoodDatabaseItem[]>([]);
+  const [mealUsdaResults, setMealUsdaResults] = useState<UsdaStoredFood[]>([]);
+  const mealUsdaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Inline editable goals
   const [editingField, setEditingField] = useState<keyof MacroGoals | null>(null);
   const [editValue, setEditValue] = useState("");
+
+  const debouncedUsdaLocalSearch = useCallback((query: string) => {
+    if (usdaTimerRef.current) clearTimeout(usdaTimerRef.current);
+
+    if (query.trim().length < 2 || !usdaSynced) {
+      setUsdaResults([]);
+      setUsdaSearching(false);
+      return;
+    }
+
+    setUsdaSearching(true);
+    usdaTimerRef.current = setTimeout(async () => {
+      try {
+        const results = await searchUsdaLocal(query, 10);
+        setUsdaResults(results);
+      } catch {
+        setUsdaResults([]);
+      }
+      setUsdaSearching(false);
+    }, 150);
+  }, [usdaSynced]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration-safe localStorage load
@@ -186,27 +209,6 @@ export default function FoodPage() {
     saveFoodEntries(updated);
   }
 
-  const debouncedUsdaLocalSearch = useCallback((query: string) => {
-    if (usdaTimerRef.current) clearTimeout(usdaTimerRef.current);
-
-    if (query.trim().length < 2 || !usdaSynced) {
-      setUsdaResults([]);
-      setUsdaSearching(false);
-      return;
-    }
-
-    setUsdaSearching(true);
-    usdaTimerRef.current = setTimeout(async () => {
-      try {
-        const results = await searchUsdaLocal(query, 10);
-        setUsdaResults(results);
-      } catch {
-        setUsdaResults([]);
-      }
-      setUsdaSearching(false);
-    }, 150);
-  }, [usdaSynced]);
-
   function handleFoodSearch(query: string) {
     setName(query);
     setSelectedFood(null);
@@ -268,10 +270,6 @@ export default function FoodPage() {
       setFat(String(s.fat));
     }
   }
-
-  // Create Meal functions
-  const [mealUsdaResults, setMealUsdaResults] = useState<UsdaStoredFood[]>([]);
-  const mealUsdaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function handleMealSearch(query: string) {
     setMealSearch(query);
